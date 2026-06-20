@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kidsopia</string>
+    <string name="title_activity_main">Kidsopia</string>
+    <string name="package_name">com.kidsanimalgame.app</string>
+    <string name="custom_url_scheme">com.kidsanimalgame.app</string>
+</resources>

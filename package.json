@@ -1,0 +1,22 @@
+{
+  "name": "kids-animal-game",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "cap-sync": "npx cap sync",
+    "update-icon": "node update-icon.js"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.4.0",
+    "@capacitor/core": "^8.4.0",
+    "sharp": "^0.35.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.4.0",
+    "vite": "^7.0.0"
+  }
+}

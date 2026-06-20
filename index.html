@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Kidsopia - Learn • Play • Explore</title>
+<link rel="stylesheet" href="style.css">
+<script src="capacitor.js"></script>
+<style>
+@keyframes bounceSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-bounce-slow {
+  animation: bounceSlow 3s ease-in-out infinite;
+}
+
+/* Base styles for the lobby container */
+.lobby-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 24px 16px 16px 16px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+/* Games Grid */
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  width: 100%;
+  margin-top: auto;
+  margin-bottom: auto;
+  box-sizing: border-box;
+}
+
+/* Custom Lobby Card styling to ensure it displays perfectly offline */
+.lobby-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.lobby-card:hover {
+  transform: scale(1.05);
+}
+
+.lobby-card:active {
+  transform: scale(0.95);
+}
+
+/* Image Wrapper and Image */
+.card-img-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+
+.card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Typography styles */
+.card-title {
+  font-size: 16px;
+  font-weight: 900;
+  margin-bottom: 2px;
+  display: block;
+}
+
+.card-action {
+  font-size: 12px;
+  font-weight: 800;
+  display: block;
+}
+
+/* Lobby Footer style */
+.lobby-footer {
+  margin-top: auto;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #7b5ea7;
+  background-color: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  padding: 8px 20px;
+  border-radius: 9999px;
+  display: inline-block;
+  box-sizing: border-box;
+}
+</style>
+</head>
+<body class="font-nunito min-h-screen overflow-y-auto select-none bg-[#87CEEB] relative">
+
+<!-- Background scene exactly like the game -->
+<div id="scene" class="fixed inset-0 z-0 bg-gradient-to-b from-[#a8e4f8] via-[#d4f1ff] to-[#87CEEB]">
+  <div id="sun" class="absolute top-[3%] right-[6%] w-20 h-20 bg-[radial-gradient(circle,#FFE566_60%,#FFD700_100%)] rounded-full" style="animation: sunPulse 3s ease-in-out infinite;"></div>
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[120px] h-[40px] top-[8%] left-[5%]" style="animation: floatCloud 18s linear infinite;" id="cloud1"></div>
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[90px] h-[30px] top-[14%] left-[55%]" style="animation: floatCloud 24s linear infinite 4s;" id="cloud2"></div>
+  <div id="grass" class="absolute bottom-0 left-0 right-0 h-20 bg-[#5DC85A]" style="border-radius: 50% 50% 0 0 / 30px 30px 0 0;"></div>
+</div>
+<div class="absolute left-1/2 -translate-x-1/2 pointer-events-none" style="bottom: 130px; z-index: 0;">
+  <div id="butterfly" class="text-[28px]" style="animation: flyB 6s ease-in-out infinite;">🦋</div>
+</div>
+
+
+<!-- Lobby Dashboard Container -->
+<div class="lobby-container relative z-10">
+
+  <!-- Games Selection Grid -->
+  <div class="games-grid">
+    
+    <!-- Game 1: Animal Safari (Active) -->
+    <a href="games/animal-safari/animal-safari.html" class="lobby-card">
+      <div class="card-img-wrap">
+        <img src="assets/animal-safari.jpg" alt="Animal Safari" class="card-img">
+      </div>
+      <span class="card-title text-[#FF6B35]">Animal Safari</span>
+      <span class="card-action text-[#5DC85A]">▶ Play Now</span>
+    </a>
+
+    <!-- Game 2: Turtle Quest (Active) -->
+    <a href="games/turtle-quest/turtle-math.html" class="lobby-card">
+      <div class="card-img-wrap">
+        <img src="assets/turtle-quest.jpg" alt="Turtle Quest" class="card-img">
+      </div>
+      <span class="card-title text-[#7b5ea7]">Turtle Quest</span>
+      <span class="card-action text-[#FF8C42]">▶ Play Now</span>
+    </a>
+
+  </div>
+
+  <!-- Footer Info -->
+  <div class="lobby-footer">
+    © Kidsopia Playroom
+  </div>
+
+</div>
+
+<script>
+</script>
+</body>
+</html>

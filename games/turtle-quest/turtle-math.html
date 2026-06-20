@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Turtle Math - Kidsopia</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @keyframes cfFall { 0%{transform:translateY(0) rotate(0deg);opacity:1;} 100%{transform:translateY(100vh) rotate(540deg);opacity:0;} }
+  @keyframes shakeX { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-10px);} 40%{transform:translateX(9px);} 60%{transform:translateX(-6px);} 80%{transform:translateX(4px);} }
+  @keyframes bob { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-7px);} }
+  @keyframes popIn { 0%{transform:scale(0.4);opacity:0;} 60%{transform:scale(1.15);opacity:1;} 100%{transform:scale(1);opacity:1;} }
+  @keyframes sunPulse {
+    0%, 100% { box-shadow: 0 0 0 12px rgba(255, 220, 50, 0.25), 0 0 0 24px rgba(255, 220, 50, 0.12); transform: scale(1); }
+    50% { box-shadow: 0 0 0 18px rgba(255, 220, 50, 0.3), 0 0 0 34px rgba(255, 220, 50, 0.15); transform: scale(1.05); }
+  }
+  @keyframes floatCloud {
+    0% { transform: translateX(-200px); }
+    100% { transform: translateX(110vw); }
+  }
+  @keyframes seagull { 0%{transform:translate(-10vw,0);} 50%{transform:translate(55vw,-14px);} 100%{transform:translate(120vw,0);} }
+  @keyframes waveScroll1 { from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  @keyframes waveScroll2 { from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  @keyframes palmSway { 0%,100%{transform:rotate(-2deg);} 50%{transform:rotate(2deg);} }
+  @keyframes potGlow { 0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,0);} 50%{box-shadow:0 0 0 12px rgba(255,255,255,0.35);} }
+  @keyframes hintGlow { 0%,100%{filter:drop-shadow(0 0 0 rgba(255,217,59,0));} 50%{filter:drop-shadow(0 0 12px rgba(255,217,59,0.9));} }
+
+  .cloud { position: absolute; background: #fff; border-radius: 50px; }
+  .cloud:before{content:"";background:#fff;border-radius:50%;width:60px;height:55px;position:absolute;top:-28px;left:18px}
+  .cloud:after{content:"";background:#fff;border-radius:50%;width:45px;height:40px;position:absolute;top:-20px;left:55px}
+  #cloud2:before{width:45px;height:42px;top:-22px;left:14px}
+  #cloud2:after{width:35px;height:30px;top:-15px;left:42px}
+
+  .turtle-wrap { animation: bob 2.6s ease-in-out infinite; touch-action: none; }
+  .turtle-wrap.dragging { opacity: 0.25; animation: none; }
+  .turtle-wrap.hint { animation: bob 2.6s ease-in-out infinite, hintGlow 1s ease-in-out infinite; }
+  #drag-ghost { touch-action: none; }
+  .shake { animation: shakeX 0.4s ease; }
+  .pop-in { animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.3); }
+  #answer-box.glow { animation: potGlow 1.8s ease-in-out infinite; }
+  body { font-family: 'Nunito', system-ui, sans-serif; }
+
+  .wave-track { position:absolute; left:0; bottom:0; width:200%; height:100%; display:flex; }
+  .wave-track svg { width:50%; height:100%; flex-shrink:0; display:block; }
+  #wave1 .wave-track { animation: waveScroll1 9s linear infinite; }
+  #wave2 .wave-track { animation: waveScroll2 14s linear infinite; }
+  .palm { animation: palmSway 4.5s ease-in-out infinite; transform-origin: bottom center; }
+</style>
+</head>
+<body class="min-h-screen overflow-hidden select-none bg-[#AEE3F2] relative">
+
+<!-- Original beach & sea scene -->
+<div id="scene" class="fixed inset-0 z-0 overflow-hidden">
+  <!-- sky -->
+  <div class="absolute inset-0" style="background: linear-gradient(180deg,#BEE9FB 0%,#DFF4FB 40%,#FCEFCB 68%,#FBDFA6 78%);"></div>
+
+  <!-- sun with soft halo matching animal safari -->
+  <div id="sun" class="absolute top-[3%] right-[6%] w-20 h-20 bg-[radial-gradient(circle,#FFE566_60%,#FFD700_100%)] rounded-full" style="animation: sunPulse 3s ease-in-out infinite;"></div>
+
+  <!-- clouds matching animal safari -->
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[120px] h-[40px] top-[8%] left-[5%]" style="animation: floatCloud 18s linear infinite;" id="cloud1"></div>
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[90px] h-[30px] top-[14%] left-[55%]" style="animation: floatCloud 24s linear infinite 4s;" id="cloud2"></div>
+
+  <!-- seagull -->
+  <svg class="absolute top-[24%] w-7 h-4" viewBox="0 0 30 14" style="animation: seagull 16s linear infinite;">
+    <path d="M0 8 Q7 -2 15 7 Q23 -2 30 8" stroke="#5b5b6b" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>
+
+  <!-- one continuous sea: gradual gradient base (no abrupt stops), waves as soft translucent ripples only -->
+  <div id="sea-wrap" class="absolute left-0 right-0" style="top:43%; bottom:26%; background:linear-gradient(180deg,#CDEEF6 0%,#9BD7E8 25%,#6CBEDC 50%,#479ECB 75%,#2E78A8 100%); overflow:hidden;">
+    <div id="wave2" class="absolute left-0 right-0 overflow-hidden" style="top:10%; height:60%; mix-blend-mode:soft-light;">
+      <div class="wave-track">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,20 350,90 600,55 C850,20 1050,90 1200,55 L1200,120 L0,120 Z" fill="#FFFFFF" opacity="0.4"/></svg>
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,60 C150,20 350,90 600,55 C850,20 1050,90 1200,55 L1200,120 L0,120 Z" fill="#FFFFFF" opacity="0.4"/></svg>
+      </div>
+    </div>
+    <div id="wave1" class="absolute left-0 right-0 overflow-hidden" style="top:42%; height:60%; mix-blend-mode:multiply;">
+      <div class="wave-track">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,55 C200,90 400,15 600,50 C800,85 1000,20 1200,50 L1200,120 L0,120 Z" fill="#3E8FB8" opacity="0.35"/><path d="M0,55 C200,90 400,15 600,50 C800,85 1000,20 1200,50" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.3"/></svg>
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0,55 C200,90 400,15 600,50 C800,85 1000,20 1200,50 L1200,120 L0,120 Z" fill="#3E8FB8" opacity="0.35"/><path d="M0,55 C200,90 400,15 600,50 C800,85 1000,20 1200,50" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.3"/></svg>
+      </div>
+    </div>
+    <!-- foam line where sea meets sand -->
+    <div class="absolute left-0 right-0 bottom-0" style="height:16px; background:linear-gradient(180deg,rgba(234,248,255,0),#F2FBFF);"></div>
+  </div>
+
+  <!-- sand beach -->
+  <div class="absolute left-0 right-0 bottom-0" style="top:74%; background:linear-gradient(180deg,#F3DFA8,#E0C079);"></div>
+  <!-- subtle sand texture speckles -->
+  <svg class="absolute left-0 right-0 bottom-0 w-full" style="top:76%;" viewBox="0 0 400 100" preserveAspectRatio="none">
+    <circle cx="30" cy="20" r="1.6" fill="#C9A85C" opacity="0.5"/><circle cx="90" cy="50" r="1.4" fill="#C9A85C" opacity="0.4"/>
+    <circle cx="180" cy="15" r="1.8" fill="#C9A85C" opacity="0.5"/><circle cx="260" cy="60" r="1.5" fill="#C9A85C" opacity="0.4"/>
+    <circle cx="330" cy="25" r="1.7" fill="#C9A85C" opacity="0.5"/><circle cx="370" cy="70" r="1.4" fill="#C9A85C" opacity="0.4"/>
+  </svg>
+
+  <!-- palm trees -->
+  <svg class="palm absolute" style="left:2%; bottom:14%; width:90px; height:160px;" viewBox="0 0 90 160">
+    <path d="M48 160 C42 120 50 80 58 50" stroke="#8B5A2B" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M58 50 C30 38 18 18 8 22 C20 34 38 46 58 50 Z" fill="#3E8E4F"/>
+    <path d="M58 50 C72 28 70 8 62 2 C58 18 56 36 58 50 Z" fill="#46A256"/>
+    <path d="M58 50 C84 40 96 22 92 14 C76 22 62 36 58 50 Z" fill="#3E8E4F"/>
+    <path d="M58 50 C66 70 86 78 96 72 C82 64 68 56 58 50 Z" fill="#357F45"/>
+    <path d="M58 50 C54 72 62 90 74 94 C70 78 64 62 58 50 Z" fill="#46A256"/>
+  </svg>
+  <svg class="palm absolute" style="right:2%; bottom:13%; width:80px; height:140px; animation-delay:1.2s;" viewBox="0 0 90 160">
+    <path d="M48 160 C44 124 50 86 56 56" stroke="#8B5A2B" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M56 56 C30 46 18 28 10 30 C22 42 38 52 56 56 Z" fill="#3E8E4F"/>
+    <path d="M56 56 C68 36 66 18 60 12 C56 26 54 42 56 56 Z" fill="#46A256"/>
+    <path d="M56 56 C80 48 90 32 86 24 C72 32 60 44 56 56 Z" fill="#3E8E4F"/>
+    <path d="M56 56 C62 74 80 80 88 75 C76 68 64 60 56 56 Z" fill="#357F45"/>
+  </svg>
+</div>
+
+<div id="confetti-container" class="fixed inset-0 pointer-events-none z-[150] overflow-hidden"></div>
+<div id="feedback" class="fixed top-[34%] left-1/2 -translate-x-1/2 -translate-y-1/2 scale-0 opacity-0 text-[80px] z-[200] pointer-events-none transition-all duration-[180ms] ease-out"></div>
+
+<div id="levelup" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-0 bg-white rounded-[32px] px-11 py-7 text-center z-[300] shadow-[0_20px_60px_rgba(0,0,0,0.25)] border-4 border-[#FFD700] transition-transform duration-[350ms]" style="transition-timing-function: cubic-bezier(0.175,0.885,0.32,1.3);">
+  <h2 class="text-4xl text-[#FF6B35] font-black">🐢 Level Up! 🐢</h2>
+  <p id="levelup-txt" class="text-xl text-[#1d6fa5] mt-1.5 font-extrabold">Level 2!</p>
+</div>
+
+<div id="gameover-card" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-[32px] px-10 py-9 text-center z-[300] shadow-[0_20px_60px_rgba(0,0,0,0.25)] border-4 border-[#FF6B35] w-[88vw] max-w-[380px]">
+  <div class="text-[60px]">🐢</div>
+  <h2 class="text-[32px] text-[#1d6fa5] font-bold">Great counting!</h2>
+  <div class="text-[48px] text-[#FF6B35] font-black my-2" id="go-score">0</div>
+  <div class="text-lg text-[#1d6fa5] mb-[18px] font-extrabold" id="go-level">Level 1</div>
+  <button onclick="restartGame()" class="bg-gradient-to-br from-[#5DC85A] to-[#38a835] border-none rounded-full px-9 py-3.5 text-[22px] text-white cursor-pointer font-extrabold shadow-[0_5px_0_#278a24] active:translate-y-[3px] active:shadow-[0_2px_0_#278a24] transition-all duration-100">🔄 Play Again!</button>
+</div>
+
+<div id="game-container" class="relative z-10 flex flex-col items-center h-screen h-[100dvh] px-4 pt-4 pb-4 w-full box-border">
+
+  <a href="../../index.html" class="absolute top-4 left-4 w-10 h-10 rounded-full bg-white flex items-center justify-center text-xl shadow-md border-2 border-[#FFD700] cursor-pointer hover:scale-105 active:scale-95 transition-transform z-50" style="text-decoration:none;">🏠</a>
+  <div id="topbar" class="w-full max-w-[520px] flex justify-between items-center mb-3" style="margin-top: 80px;">
+    <div class="bg-white rounded-full px-5 py-2 flex items-center gap-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.18)] border-[3px] border-[#FFD700]">
+      <span>⭐</span><span id="score-val" class="text-2xl font-black text-[#FF6B35]">0</span>
+    </div>
+    <div id="dots-wrap" class="flex gap-[6px] items-center"></div>
+    <div class="flex gap-1">
+      <span class="heart text-[22px] transition-all duration-300" id="h1">❤️</span>
+      <span class="heart text-[22px] transition-all duration-300" id="h2">❤️</span>
+      <span class="heart text-[22px] transition-all duration-300" id="h3">❤️</span>
+    </div>
+  </div>
+
+  <div id="timer-wrap" class="w-full max-w-[520px] bg-white/40 rounded-[20px] h-3 mb-3 overflow-hidden border-2 border-white/70">
+    <div id="timer-bar" class="h-full rounded-[20px] bg-gradient-to-r from-[#5DC85A] via-[#FFD700] to-[#FF5733] transition-[width] duration-100 ease-linear" style="width:100%"></div>
+  </div>
+
+  <!-- Central Play Area Wrapper -->
+  <div class="flex-1 w-full max-w-[520px] flex flex-col justify-center items-center gap-4 sm:gap-6 my-2 box-border">
+    <!-- Operation header -->
+    <div class="w-full flex justify-center items-center relative">
+      <div id="op-pill" class="bg-gradient-to-b from-[#FFA94D] to-[#E8740C] text-white font-black text-2xl px-8 py-2 rounded-full shadow-[0_5px_0_#b85b08,0_8px_16px_rgba(0,0,0,0.2)] border-2 border-white/40">Addition</div>
+    </div>
+
+    <!-- Equation row -->
+    <div id="equation-row" class="flex items-center justify-center gap-2 sm:gap-3 flex-wrap">
+      <div class="equation-box bg-gradient-to-b from-[#2E8FD1] to-[#1d6fa5] rounded-2xl border-2 border-[#bfe3ff]/50 shadow-[0_6px_0_rgba(0,0,0,0.15)] w-[78px] h-[88px] sm:w-[96px] sm:h-[106px] flex items-center justify-center">
+        <span id="num1" class="text-[46px] sm:text-[56px] font-black text-[#FFD93B]" style="-webkit-text-stroke:1.5px #c98f00;">1</span>
+      </div>
+      <span id="op-symbol" class="text-[42px] sm:text-[50px] font-black text-[#FF5C5C]">+</span>
+      <div class="equation-box bg-gradient-to-b from-[#2E8FD1] to-[#1d6fa5] rounded-2xl border-2 border-[#bfe3ff]/50 shadow-[0_6px_0_rgba(0,0,0,0.15)] w-[78px] h-[88px] sm:w-[96px] sm:h-[106px] flex items-center justify-center">
+        <span id="num2" class="text-[46px] sm:text-[56px] font-black text-[#FF6FA8]" style="-webkit-text-stroke:1.5px #a8004a;">2</span>
+      </div>
+      <span class="text-[38px] sm:text-[46px] font-black text-[#FFD93B]">=</span>
+      <div id="answer-box" class="glow equation-box bg-gradient-to-b from-[#2E8FD1] to-[#1d6fa5] rounded-2xl border-2 border-[#bfe3ff]/50 shadow-[0_6px_0_rgba(0,0,0,0.15)] w-[78px] h-[88px] sm:w-[96px] sm:h-[106px] flex items-center justify-center">
+        <span id="answer-display" class="text-[46px] sm:text-[56px] font-black text-white">?</span>
+      </div>
+    </div>
+
+    <!-- Tap Hint -->
+    <div id="tap-hint" class="text-[14px] text-[#1d4d63] font-extrabold bg-white/70 px-4 py-1.5 rounded-[20px] text-center">Drag or tap the right turtle into the box!</div>
+  </div>
+
+  <!-- Turtle answers standing on the sand -->
+  <div id="turtles-row" class="relative z-10 flex justify-center items-end gap-3 sm:gap-7 flex-wrap mt-auto mb-6"></div>
+</div>
+
+<script>
+// ─── AUDIO ENGINE ─────────────────────────────────────────────────────────
+let _ctx = null, muted = false;
+function AC() {
+  if (muted) return null;
+  if (!_ctx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) { try { _ctx = new AudioContextClass(); } catch (e) { console.warn("AudioContext creation failed:", e); } }
+    else console.warn("Web Audio API not supported");
+  }
+  if (_ctx && _ctx.state === 'suspended') { try { _ctx.resume(); } catch (e) { console.warn("resume failed:", e); } }
+  return _ctx;
+}
+
+function speakName(text) {
+  if (muted) return;
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+    try {
+      window.Capacitor.Plugins.TextToSpeech.stop();
+      window.Capacitor.Plugins.TextToSpeech.speak({ text: text || " ", lang: 'en-US', rate: 0.85, pitch: 1.2, volume: 1.0, category: 'ambient' });
+    } catch (e) { console.error("Native TextToSpeech plugin error:", e); }
+    return;
+  }
+  if (!window.speechSynthesis) { console.warn("Speech Synthesis not supported"); return; }
+  try {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance();
+    msg.text = text || " "; msg.rate = 0.85; msg.pitch = 1.2;
+    window.speechSynthesis.speak(msg);
+  } catch (e) { console.error("Speech Synthesis error:", e); }
+}
+
+function playTone(freqs, gain, type) {
+  const ctx = AC(); if (!ctx) return;
+  try {
+    freqs.forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = f;
+      const s = ctx.currentTime + i * 0.12;
+      g.gain.setValueAtTime(gain, s);
+      g.gain.exponentialRampToValueAtTime(0.001, s + 0.18);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(s); o.stop(s + 0.22);
+    });
+  } catch (e) { console.warn("playTone error:", e); }
+}
+
+function toggleMute() {
+  muted = !muted;
+  const btn = document.getElementById('mute-btn');
+  if (btn) btn.textContent = muted ? '🔇' : '⚙️';
+  if (!muted) speakName(" ");
+}
+
+function speakProblem() {
+  if (!problem) return;
+  const opWord = problem.op === '+' ? 'plus' : 'minus';
+  speakName('What is ' + problem.a + ' ' + opWord + ' ' + problem.b + '?');
+}
+
+// ─── REALISTIC SVG TURTLE BUILDER (no toy wheels — natural legs & shell) ───
+let turtleIdCounter = 0;
+const NUMBER_COLORS = ['#FF5C5C','#2E6FD1','#E84393','#E8740C','#7C5CFF','#0E8C5C'];
+// scute (shell-segment) shading palette, dark->light, earthy turtle tones
+const SCUTE_SHADES = ['#3F6B2E','#4F7F38','#5C9242','#6FA84F'];
+
+function buildTurtleSVG(value, numColor, id) {
+  return `
+  <svg width="120" height="104" viewBox="0 0 150 130" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+    <defs>
+      <radialGradient id="shell${id}" cx="40%" cy="28%" r="80%">
+        <stop offset="0%" stop-color="#82B85E"/>
+        <stop offset="55%" stop-color="#4F7F38"/>
+        <stop offset="100%" stop-color="#2E4D24"/>
+      </radialGradient>
+      <radialGradient id="skin${id}" cx="35%" cy="30%" r="80%">
+        <stop offset="0%" stop-color="#B7DE8A"/>
+        <stop offset="100%" stop-color="#6E9C4C"/>
+      </radialGradient>
+      <radialGradient id="plate${id}" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#FFFDF3"/>
+        <stop offset="100%" stop-color="#F0E6C4"/>
+      </radialGradient>
+      <filter id="soft${id}" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="2.5"/>
+      </filter>
+    </defs>
+
+    <!-- ground shadow -->
+    <ellipse cx="76" cy="118" rx="50" ry="7" fill="#000" opacity="0.18"/>
+
+    <!-- back legs -->
+    <g transform="rotate(18 46 100)"><ellipse cx="46" cy="100" rx="10" ry="14" fill="url(#skin${id})" stroke="#4A7332" stroke-width="2"/></g>
+    <g transform="rotate(-18 108 100)"><ellipse cx="108" cy="100" rx="10" ry="14" fill="url(#skin${id})" stroke="#4A7332" stroke-width="2"/></g>
+    <!-- claws -->
+    <path d="M38 110 l-3 5 M44 113 l-1 6 M50 111 l2 5" stroke="#3a5c28" stroke-width="2" stroke-linecap="round"/>
+    <path d="M100 111 l-2 5 M106 113 l1 6 M112 110 l3 5" stroke="#3a5c28" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- tail -->
+    <path d="M124 78 q16 0 16 12 q-12 -1 -16 -12 Z" fill="url(#skin${id})" stroke="#4A7332" stroke-width="1.5"/>
+
+    <!-- shell base shadow rim -->
+    <ellipse cx="78" cy="60" rx="58" ry="42" fill="#2E4D24"/>
+    <!-- shell dome -->
+    <ellipse cx="78" cy="58" rx="55" ry="39" fill="url(#shell${id})" stroke="#26401F" stroke-width="2.5"/>
+
+    <!-- scute (segment) pattern -->
+    <g opacity="0.9">
+      <path d="M78 22 L96 34 L96 58 L78 70 L60 58 L60 34 Z" fill="${SCUTE_SHADES[2]}" stroke="#2E4D24" stroke-width="1.2"/>
+      <path d="M60 34 L42 28 L34 48 L46 64 L60 58 Z" fill="${SCUTE_SHADES[1]}" stroke="#2E4D24" stroke-width="1.2"/>
+      <path d="M96 34 L114 28 L122 48 L110 64 L96 58 Z" fill="${SCUTE_SHADES[1]}" stroke="#2E4D24" stroke-width="1.2"/>
+      <path d="M60 58 L46 64 L52 84 L72 88 L78 70 Z" fill="${SCUTE_SHADES[3]}" stroke="#2E4D24" stroke-width="1.2"/>
+      <path d="M96 58 L110 64 L104 84 L84 88 L78 70 Z" fill="${SCUTE_SHADES[3]}" stroke="#2E4D24" stroke-width="1.2"/>
+    </g>
+
+    <!-- glossy highlight -->
+    <ellipse cx="58" cy="34" rx="20" ry="11" fill="#FFFFFF" opacity="0.22" filter="url(#soft${id})"/>
+
+    <!-- number plate -->
+    <circle cx="78" cy="56" r="22" fill="url(#plate${id})" stroke="#D8C68C" stroke-width="2"/>
+    <text x="78" y="66" text-anchor="middle" font-size="32" font-weight="900" fill="${numColor}" font-family="Nunito, sans-serif">${value}</text>
+
+    <!-- neck -->
+    <path d="M28 50 Q14 50 12 62 Q14 70 26 70 Q22 60 28 50 Z" fill="url(#skin${id})" stroke="#4A7332" stroke-width="2"/>
+
+    <!-- head -->
+    <ellipse cx="16" cy="44" rx="15" ry="13" fill="url(#skin${id})" stroke="#4A7332" stroke-width="2.2"/>
+    <!-- snout -->
+    <ellipse cx="4" cy="46" rx="5" ry="4.2" fill="url(#skin${id})" stroke="#4A7332" stroke-width="1.6"/>
+    <circle cx="2" cy="45" r="0.9" fill="#26401F"/>
+    <!-- brow ridges -->
+    <path d="M9 35 q4 -3 8 -1" stroke="#3a5c28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M19 35 q4 -3 8 -1" stroke="#3a5c28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <!-- eyes -->
+    <circle cx="11" cy="39" r="3.6" fill="#FFFFFF" stroke="#2b2b2b" stroke-width="0.8"/>
+    <circle cx="11.6" cy="38.4" r="1.7" fill="#26201A"/>
+    <circle cx="11" cy="37.8" r="0.6" fill="#fff"/>
+    <circle cx="21" cy="39" r="3.6" fill="#FFFFFF" stroke="#2b2b2b" stroke-width="0.8"/>
+    <circle cx="21.6" cy="38.4" r="1.7" fill="#26201A"/>
+    <circle cx="21" cy="37.8" r="0.6" fill="#fff"/>
+    <!-- smile -->
+    <path d="M6 50 Q16 56 24 49" stroke="#3a5c28" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <!-- skin texture marks on neck -->
+    <path d="M16 64 l4 2 M20 60 l4 1.5 M14 68 l4 1.5" stroke="#4A7332" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>
+  </svg>`;
+}
+
+// ─── GAME STATE ─────────────────────────────────────────────────────────
+let score=0, lives=3, level=1, roundCount=0, problem=null, timerInterval=null, timeLeft=100, canTap=true, hintTimeout=null;
+const ROUNDS = 6;
+const HINT_DELAY_MS = 7000;
+const TAP_MOVE_THRESHOLD = 14;
+
+function getMaxOperand() { return level<=2?5: level<=4?7: level<=6?10: 10; }
+function usesSubtraction() { return true; }
+function getTimeMs() { return Math.max(11000, 21000-(level-1)*900); }
+function numChoices() { return level<=4?3:4; }
+function shuffle(a) { return [...a].sort(()=>Math.random()-0.5); }
+
+function buildDots() {
+  const w = document.getElementById('dots-wrap'); w.innerHTML='';
+  for (let i=0;i<ROUNDS;i++) {
+    const d=document.createElement('div');
+    d.className='w-3.5 h-3.5 rounded-full border-2 transition-colors duration-300 ' + (i<roundCount?'bg-[#FFD700] border-[#E8740C]':'bg-white/40 border-white/70');
+    w.appendChild(d);
+  }
+}
+
+function generateProblem() {
+  const max = getMaxOperand();
+  let op = '+';
+  if (usesSubtraction()) op = Math.random() < 0.5 ? '+' : '-';
+  let a, b, answer;
+  if (op === '+') {
+    a = Math.floor(Math.random() * (max - 1)) + 1;
+    b = Math.floor(Math.random() * (max - 1)) + 1;
+    while (a + b > max) { a = Math.floor(Math.random() * (max - 1)) + 1; b = Math.floor(Math.random() * (max - 1)) + 1; }
+    answer = a + b;
+  } else {
+    a = Math.floor(Math.random() * max) + 1;
+    b = Math.floor(Math.random() * (a + 1));
+    answer = a - b;
+  }
+  return { a, b, op, answer };
+}
+
+function generateChoices(answer, max) {
+  const need = numChoices();
+  const set = new Set([answer]);
+  const deltas = shuffle([-2,-1,1,2,3,-3]);
+  let i = 0;
+  while (set.size < need && i < deltas.length) {
+    const cand = answer + deltas[i]; i++;
+    if (cand >= 0 && cand <= Math.max(max, 10) && !set.has(cand)) set.add(cand);
+  }
+  while (set.size < need) {
+    const cand = Math.floor(Math.random() * (Math.max(max,10) + 1));
+    if (!set.has(cand)) set.add(cand);
+  }
+  return shuffle([...set]);
+}
+
+function newRound() {
+  canTap = true; clearInterval(timerInterval); clearTimeout(hintTimeout);
+  problem = generateProblem();
+  buildDots();
+
+  document.getElementById('op-pill').textContent = problem.op === '+' ? 'Addition' : 'Subtraction';
+  document.getElementById('op-symbol').textContent = problem.op;
+  document.getElementById('op-symbol').className = problem.op === '+'
+    ? "text-[42px] sm:text-[50px] font-black text-[#FF5C5C]"
+    : "text-[42px] sm:text-[50px] font-black text-[#2E8FD1]";
+  document.getElementById('num1').textContent = problem.a;
+  document.getElementById('num2').textContent = problem.b;
+  document.getElementById('answer-display').textContent = '?';
+  document.getElementById('answer-display').className = 'text-[46px] sm:text-[56px] font-black text-white';
+  document.getElementById('answer-box').classList.add('glow');
+
+  const choices = generateChoices(problem.answer, getMaxOperand());
+  const row = document.getElementById('turtles-row');
+  row.innerHTML = '';
+  let correctTurtleEl = null;
+  choices.forEach((val, i) => {
+    const color = NUMBER_COLORS[i % NUMBER_COLORS.length];
+    const t = buildTurtle(val, color, i);
+    row.appendChild(t);
+    if (val === problem.answer) correctTurtleEl = t;
+  });
+
+  startTimer();
+  setTimeout(speakProblem, 350);
+
+  hintTimeout = setTimeout(() => {
+    if (correctTurtleEl && correctTurtleEl.isConnected) correctTurtleEl.classList.add('hint');
+  }, HINT_DELAY_MS);
+}
+
+function buildTurtle(value, color, idx) {
+  turtleIdCounter++;
+  const id = turtleIdCounter;
+  const wrap = document.createElement('div');
+  wrap.className = 'turtle-wrap relative cursor-grab';
+  wrap.style.animationDelay = (idx * 0.18) + 's';
+  wrap.dataset.value = value;
+  wrap.innerHTML = buildTurtleSVG(value, color, id);
+  attachInput(wrap, value);
+  return wrap;
+}
+
+// ─── HYBRID INPUT: tap auto-delivers, or drag into the answer box ─────────
+function attachInput(wrap, value) {
+  wrap.addEventListener('pointerdown', (e) => {
+    if (!canTap) return;
+    e.preventDefault();
+    clearTimeout(hintTimeout);
+    const startX = e.clientX, startY = e.clientY;
+    const rect = wrap.getBoundingClientRect();
+    const offsetX = e.clientX - rect.left, offsetY = e.clientY - rect.top;
+    let moved = false;
+    wrap.classList.add('dragging');
+
+    const ghost = wrap.cloneNode(true);
+    ghost.id = 'drag-ghost';
+    ghost.classList.remove('dragging');
+    ghost.style.position = 'fixed';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    ghost.style.width = rect.width + 'px';
+    ghost.style.height = rect.height + 'px';
+    ghost.style.zIndex = '500';
+    ghost.style.pointerEvents = 'none';
+    ghost.style.transform = 'scale(1.1)';
+    document.body.appendChild(ghost);
+
+    function move(ev) {
+      if (Math.abs(ev.clientX-startX) > TAP_MOVE_THRESHOLD || Math.abs(ev.clientY-startY) > TAP_MOVE_THRESHOLD) moved = true;
+      ghost.style.left = (ev.clientX - offsetX) + 'px';
+      ghost.style.top = (ev.clientY - offsetY) + 'px';
+    }
+    function up(ev) {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      const boxRect = document.getElementById('answer-box').getBoundingClientRect();
+
+      if (!moved) { deliver(wrap, ghost, value, rect, boxRect); return; }
+      const gRect = ghost.getBoundingClientRect();
+      const overlap = !(gRect.right<boxRect.left || gRect.left>boxRect.right || gRect.bottom<boxRect.top || gRect.top>boxRect.bottom);
+      if (overlap) deliver(wrap, ghost, value, rect, boxRect);
+      else animateBack(ghost, rect, () => { ghost.remove(); wrap.classList.remove('dragging'); restartHintTimer(); });
+    }
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  });
+}
+
+function restartHintTimer() {
+  clearTimeout(hintTimeout);
+  hintTimeout = setTimeout(() => {
+    const t = document.querySelector('.turtle-wrap[data-value="'+ (problem ? problem.answer : '') +'"]');
+    if (t) t.classList.add('hint');
+  }, HINT_DELAY_MS);
+}
+
+function animateBack(ghost, originRect, done) {
+  ghost.style.transition = 'left 0.28s cubic-bezier(0.34,1.56,0.64,1), top 0.28s cubic-bezier(0.34,1.56,0.64,1), transform 0.28s';
+  ghost.style.left = originRect.left + 'px';
+  ghost.style.top = originRect.top + 'px';
+  ghost.style.transform = 'scale(1)';
+  setTimeout(done, 280);
+}
+
+function deliver(wrap, ghost, value, originRect, boxRect) {
+  if (!canTap) return; canTap = false; clearInterval(timerInterval); clearTimeout(hintTimeout);
+  const ad = document.getElementById('answer-display');
+
+  if (value === problem.answer) {
+    const gw = ghost.getBoundingClientRect().width;
+    ghost.style.transition = 'left 0.3s ease, top 0.3s ease, transform 0.3s ease, opacity 0.3s ease';
+    ghost.style.left = (boxRect.left + boxRect.width/2 - gw/2) + 'px';
+    ghost.style.top = (boxRect.top + boxRect.height/2 - gw/2.4) + 'px';
+    ghost.style.transform = 'scale(0.32)';
+    ghost.style.opacity = '0';
+    setTimeout(()=>ghost.remove(), 300);
+    wrap.remove();
+
+    document.getElementById('answer-box').classList.remove('glow');
+    ad.textContent = problem.answer;
+    ad.className = 'text-[46px] sm:text-[56px] font-black text-[#7CD957] pop-in';
+
+    score += Math.max(10, Math.round(timeLeft)) * level;
+    document.getElementById('score-val').textContent = score;
+    showFeedback('⭐'); spawnConfetti();
+    playTone([523,659,784], 0.25, 'sine');
+    speakName(problem.a + (problem.op==='+'?' plus ':' minus ') + problem.b + ' equals ' + problem.answer + '!');
+    document.querySelectorAll('#turtles-row .turtle-wrap').forEach(c => c.style.opacity = '0.4');
+
+    roundCount++; buildDots();
+    if (roundCount >= ROUNDS) { roundCount = 0; level++; setTimeout(showLevelUp, 950); }
+    else setTimeout(newRound, 1150);
+  } else {
+    ad.textContent = problem.answer;
+    ad.className = 'text-[46px] sm:text-[56px] font-black text-[#FF5C5C] pop-in';
+    document.getElementById('answer-box').classList.add('shake');
+    setTimeout(()=>document.getElementById('answer-box').classList.remove('shake'), 400);
+    showFeedback('🤔');
+    playTone([220,180], 0.28, 'sawtooth');
+    animateBack(ghost, originRect, () => {
+      ghost.remove(); wrap.classList.remove('dragging'); canTap = true;
+      ad.textContent='?'; ad.className='text-[46px] sm:text-[56px] font-black text-white';
+      document.getElementById('answer-box').classList.add('glow');
+      restartHintTimer();
+    });
+    loseLife(null, 250, false);
+  }
+}
+
+function startTimer() {
+  const lim = getTimeMs(); timeLeft = 100;
+  document.getElementById('timer-bar').style.width = '100%';
+  const step = 100/(lim/100);
+  timerInterval = setInterval(()=>{
+    timeLeft -= step;
+    document.getElementById('timer-bar').style.width = Math.max(0,timeLeft) + '%';
+    if (timeLeft<=0) {
+      clearInterval(timerInterval); canTap=false; clearTimeout(hintTimeout);
+      document.getElementById('answer-display').textContent = problem.answer;
+      document.getElementById('answer-box').classList.remove('glow');
+      loseLife('⏰', 900, true);
+    }
+  }, 100);
+}
+
+function loseLife(emoji, delay=800, advanceRound=true) {
+  lives--; updateHearts();
+  if (emoji) showFeedback(emoji);
+  if (lives<=0) { setTimeout(showGameOver, delay); return; }
+  if (advanceRound) setTimeout(newRound, delay);
+}
+
+function updateHearts() {
+  ['h1','h2','h3'].forEach((id,i)=>{
+    document.getElementById(id).className = 'heart text-[22px] transition-all duration-300 ' + (i>=lives?'opacity-25 grayscale scale-75':'opacity-100 grayscale-0 scale-100');
+  });
+}
+
+function showFeedback(e) {
+  const el = document.getElementById('feedback');
+  el.textContent = e;
+  el.classList.remove('scale-0','opacity-0');
+  el.classList.add('scale-100','opacity-100');
+  setTimeout(()=>{ el.classList.remove('scale-100','opacity-100'); el.classList.add('scale-0','opacity-0'); }, 700);
+}
+
+function spawnConfetti() {
+  const c = document.getElementById('confetti-container');
+  const cols = ['#FFD700','#FF6B35','#5DC85A','#7B5EA7','#FF85A1','#54C5FF'];
+  for (let i=0;i<32;i++) {
+    const p = document.createElement('div');
+    p.className = 'cp absolute w-3 h-3 rounded-[3px]';
+    p.style.left = Math.random()*100 + 'vw'; p.style.top = '-20px';
+    p.style.background = cols[i%cols.length];
+    p.style.animationName = 'cfFall';
+    p.style.animationDuration = (0.8 + Math.random()*0.7) + 's';
+    p.style.animationDelay = Math.random()*0.3 + 's';
+    p.style.borderRadius = Math.random()>0.5 ? '50%' : '3px';
+    c.appendChild(p);
+    setTimeout(()=>p.remove(), 1600);
+  }
+}
+
+function showLevelUp() {
+  const b = document.getElementById('levelup');
+  let desc = ' — Bigger numbers!';
+  if (level === 2) desc = ' — Faster speed!';
+  else if (level === 3) desc = ' — Numbers up to 7!';
+  else if (level === 5) desc = ' — Numbers up to 10!';
+  document.getElementById('levelup-txt').textContent = 'Level ' + level + desc;
+  b.classList.remove('scale-0'); b.classList.add('scale-100');
+  spawnConfetti();
+  playTone([392,440,523,659,784], 0.22, 'sine');
+  setTimeout(()=>{ b.classList.remove('scale-100'); b.classList.add('scale-0'); newRound(); }, 2200);
+}
+
+function showGameOver() {
+  clearInterval(timerInterval); clearTimeout(hintTimeout);
+  document.getElementById('go-score').textContent = score;
+  document.getElementById('go-level').textContent = 'Level ' + level + ' reached 🏆';
+  document.getElementById('gameover-card').style.display = 'block';
+}
+
+function restartGame() {
+  score=0; lives=3; level=1; roundCount=0;
+  document.getElementById('score-val').textContent='0';
+  document.getElementById('gameover-card').style.display='none';
+  updateHearts();
+  newRound();
+}
+
+function initAudioOnInteraction() {
+  AC(); speakName(" ");
+  document.removeEventListener('click', initAudioOnInteraction);
+  document.removeEventListener('touchstart', initAudioOnInteraction);
+}
+document.addEventListener('click', initAudioOnInteraction);
+document.addEventListener('touchstart', initAudioOnInteraction);
+
+document.addEventListener('DOMContentLoaded', () => { newRound(); });
+</script>
+</body>
+</html>

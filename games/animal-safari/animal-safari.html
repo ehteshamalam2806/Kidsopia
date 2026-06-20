@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Animal Safari - Kidsopia</title>
+<link rel="stylesheet" href="../../style.css">
+<style>
+@keyframes bounceSlow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-bounce-slow {
+  animation: bounceSlow 3s ease-in-out infinite;
+}
+@keyframes logoPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.animate-logo {
+  animation: logoPulse 2s ease-in-out infinite;
+}
+</style>
+</head>
+<body class="font-nunito min-h-screen overflow-hidden select-none bg-[#87CEEB] relative">
+<div id="scene" class="fixed inset-0 z-0 bg-gradient-to-b from-[#a8e4f8] via-[#d4f1ff] to-[#87CEEB]">
+  <div id="sun" class="absolute top-[3%] right-[6%] w-20 h-20 bg-[radial-gradient(circle,#FFE566_60%,#FFD700_100%)] rounded-full" style="animation: sunPulse 3s ease-in-out infinite;"></div>
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[120px] h-[40px] top-[8%] left-[5%]" style="animation: floatCloud 18s linear infinite;" id="cloud1"></div>
+  <div class="cloud absolute bg-white rounded-[50px] opacity-90 w-[90px] h-[30px] top-[14%] left-[55%]" style="animation: floatCloud 24s linear infinite 4s;" id="cloud2"></div>
+  <div id="grass" class="absolute bottom-0 left-0 right-0 h-20 bg-[#5DC85A]" style="border-radius: 50% 50% 0 0 / 30px 30px 0 0;"></div>
+</div>
+<div id="butterfly" class="absolute text-[28px] top-[28%] right-[4%]" style="animation: flyB 6s ease-in-out infinite;">🦋</div>
+<div id="confetti-container" class="fixed inset-0 pointer-events-none z-[150] overflow-hidden"></div>
+<div id="feedback" class="fixed top-[40%] left-[50%] -translate-x-[50%] -translate-y-[50%] scale-0 opacity-0 text-[80px] z-[200] pointer-events-none transition-all duration-[180ms] ease-out"></div>
+<div id="levelup" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-0 bg-white rounded-[32px] px-11 py-7 text-center z-[300] shadow-[0_20px_60px_rgba(0,0,0,0.2)] border-4 border-[#FFD700] transition-transform duration-[350ms]" style="transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.3);">
+  <h2 class="text-4xl text-[#FF6B35] font-black">⭐ Level Up! ⭐</h2>
+  <p id="levelup-txt" class="text-xl text-[#7b5ea7] mt-1.5 font-extrabold">Level 2!</p>
+</div>
+<div id="gameover-card" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-[32px] px-10 py-9 text-center z-[300] shadow-[0_20px_60px_rgba(0,0,0,0.2)] border-4 border-[#FF6B35] w-[88vw] max-w-[380px]">
+  <div class="text-[60px]">😢</div>
+  <h2 class="text-[34px] text-[#FF5733] font-bold">Game Over!</h2>
+  <div class="text-[48px] text-[#FF6B35] font-black my-2" id="go-score">0</div>
+  <div class="text-lg text-[#7b5ea7] mb-[18px] font-extrabold" id="go-level">Level 1</div>
+  <button id="restart-btn" class="bg-gradient-to-br from-[#5DC85A] to-[#38a835] border-none rounded-full px-9 py-3.5 text-[22px] text-white cursor-pointer font-extrabold shadow-[0_5px_0_#278a24] active:translate-y-[3px] active:shadow-[0_2px_0_#278a24] transition-all duration-100" onclick="restartGame()">🔄 Play Again!</button>
+</div>
+
+
+
+<div id="game-container" class="relative z-10 flex flex-col items-center min-h-screen px-3.5 pt-3 pb-[90px] w-full">
+  <a href="../../index.html" class="rounded-full bg-white flex items-center justify-center text-xl shadow-md border-2 border-[#FFD700] cursor-pointer hover:scale-105 active:scale-95 transition-transform select-none" style="text-decoration: none; position: absolute; top: 16px; left: 16px; width: 40px; height: 40px; z-index: 50;">🏠</a>
+  <div id="topbar" class="w-full max-w-[480px] flex justify-between items-center mb-2.5" style="margin-top: 80px;">
+    <div id="score-badge" class="bg-white rounded-full px-5 py-2 flex items-center gap-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.12)] border-[3px] border-[#FFD700]">
+      <span>⭐</span><span id="score-val" class="text-2xl font-black text-[#FF6B35]">0</span>
+    </div>
+    <div id="dots-wrap" class="flex gap-[6px] items-center"></div>
+    <div id="lives-wrap" class="flex gap-1">
+      <span class="heart text-[22px] transition-all duration-300" id="h1">❤️</span>
+      <span class="heart text-[22px] transition-all duration-300" id="h2">❤️</span>
+      <span class="heart text-[22px] transition-all duration-300" id="h3">❤️</span>
+    </div>
+  </div>
+  <div id="timer-wrap" class="w-full max-w-[480px] bg-white/50 rounded-[20px] h-3 my-2 overflow-hidden border-2 border-white/80">
+    <div id="timer-bar" class="h-full rounded-[20px] bg-gradient-to-r from-[#5DC85A] via-[#FFD700] to-[#FF5733] transition-[width] duration-100 ease-linear" style="width:100%"></div>
+  </div>
+  <div id="sound-btn-wrap" class="my-1.5 flex flex-col items-center gap-2">
+    <button id="sound-btn" class="w-20 h-20 rounded-full bg-gradient-to-br from-[#FF8C42] to-[#FF5733] border-none cursor-pointer flex items-center justify-center shadow-[0_6px_0_#c0391b,0_10px_20px_rgba(255,87,51,0.35)] active:translate-y-1 active:shadow-[0_2px_0_#c0391b,0_4px_10px_rgba(255,87,51,0.3)] transition-all duration-100 text-[36px] text-white" onclick="playCurrentSound()">🔊</button>
+    <div id="tap-hint" class="text-[15px] text-[#5a4a6b] font-bold bg-white/70 px-3.5 py-1.25 rounded-[20px] mb-5 mt-2.5">Tap the speaker to hear it again!</div>
+  </div>
+  <div id="animals-grid" class="grid gap-3 w-full max-w-[480px] mt-1"></div>
+</div>
+
+<script>
+// ─── AUDIO ENGINE & SYNTHESIS ────────────────────────────────────────────────
+let _ctx = null;
+function AC() {
+  if (!_ctx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      try {
+        _ctx = new AudioContextClass();
+      } catch (e) {
+        console.warn("AudioContext creation failed:", e);
+      }
+    } else {
+      console.warn("Web Audio API not supported");
+    }
+  }
+  if (_ctx && _ctx.state === 'suspended') {
+    try {
+      _ctx.resume();
+    } catch (e) {
+      console.warn("AudioContext resume failed:", e);
+    }
+  }
+  return _ctx;
+}
+
+// System function to speak out loud to the child
+// Cancel any active speech so things don't overlap awkwardly
+function speakName(text) {
+  // 1. Native Capacitor Text-to-Speech Plugin (runs inside Android App)
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
+    try {
+      window.Capacitor.Plugins.TextToSpeech.stop();
+      window.Capacitor.Plugins.TextToSpeech.speak({
+        text: text || " ",
+        lang: 'en-US',
+        rate: 0.85,
+        pitch: 1.25,
+        volume: 1.0,
+        category: 'ambient'
+      });
+    } catch (e) {
+      console.error("Native TextToSpeech plugin error:", e);
+    }
+    return;
+  }
+
+  // 2. Web Speech API Browser Fallback (runs in standard web browsers)
+  if (!window.speechSynthesis) {
+    console.warn("Speech Synthesis not supported");
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance();
+    msg.text = text || " ";
+    msg.rate = 0.85; // Slightly slower, easy to understand speed for toddlers
+    msg.pitch = 1.25; // Friendly, high-pitched cartoon-like voice profile
+    window.speechSynthesis.speak(msg);
+  } catch (e) {
+    console.error("Speech Synthesis error:", e);
+  }
+}
+
+function note(ctx, type, freq, gainVal, startT, dur, freqEnd) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, startT);
+  if (freqEnd !== undefined) o.frequency.linearRampToValueAtTime(freqEnd, startT + dur);
+  g.gain.setValueAtTime(0.001, startT);
+  g.gain.linearRampToValueAtTime(gainVal, startT + Math.min(0.015, dur * 0.2));
+  g.gain.setValueAtTime(gainVal, startT + dur - 0.02);
+  g.gain.linearRampToValueAtTime(0.001, startT + dur);
+  o.connect(g); g.connect(ctx.destination);
+  o.start(startT); o.stop(startT + dur + 0.03);
+}
+
+function noise(ctx, gainVal, startT, dur, bpFreq, bpQ) {
+  const len = Math.ceil(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const filt = ctx.createBiquadFilter();
+  filt.type = 'bandpass'; filt.frequency.value = bpFreq; filt.Q.value = bpQ || 1;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gainVal, startT);
+  g.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+  src.connect(filt); filt.connect(g); g.connect(ctx.destination);
+  src.start(startT); src.stop(startT + dur + 0.02);
+}
+
+const SOUNDS = {
+  dog(ctx, t) {
+    [0, 0.28].forEach(off => {
+      note(ctx, 'sawtooth', 220, 0.5, t+off, 0.12, 180);
+      noise(ctx, 0.4, t+off, 0.05, 800, 0.5);
+      note(ctx, 'sine', 440, 0.2, t+off, 0.10, 380);
+    });
+  },
+  cat(ctx, t) {
+    note(ctx, 'sine', 500, 0.28, t, 0.18, 700);
+    note(ctx, 'sine', 700, 0.25, t+0.18, 0.22, 400);
+    note(ctx, 'sine', 1000, 0.08, t, 0.35, 800);
+  },
+  cow(ctx, t) {
+    note(ctx, 'sawtooth', 90, 0.45, t, 0.08, 95);
+    note(ctx, 'sawtooth', 95, 0.42, t+0.08, 0.55, 92);
+    note(ctx, 'sine', 180, 0.15, t, 0.65, 184);
+    note(ctx, 'sine', 270, 0.08, t, 0.65, 276);
+  },
+  duck(ctx, t) {
+    [0, 0.22].forEach(off => {
+      note(ctx, 'square', 370, 0.35, t+off, 0.07, 330);
+      note(ctx, 'square', 330, 0.3, t+off+0.07, 0.1, 280);
+      note(ctx, 'sine', 740, 0.1, t+off, 0.15, 660);
+    });
+  },
+  horse(ctx, t) {
+    note(ctx, 'sawtooth', 150, 0.3, t, 0.1, 200);
+    note(ctx, 'sawtooth', 200, 0.42, t+0.1, 0.35, 600);
+    note(ctx, 'sawtooth', 600, 0.35, t+0.45, 0.2, 300);
+    note(ctx, 'sine', 400, 0.12, t+0.1, 0.5, 900);
+  },
+  pig(ctx, t) {
+    [0, 0.18, 0.36].forEach(off => {
+      note(ctx, 'square', 480, 0.3, t+off, 0.05, 420);
+      note(ctx, 'square', 420, 0.28, t+off+0.05, 0.09, 380);
+    });
+  },
+  frog(ctx, t) {
+    [0, 0.28].forEach(off => {
+      noise(ctx, 0.5, t+off, 0.03, 400, 2);
+      note(ctx, 'square', 180, 0.4, t+off+0.03, 0.13, 160);
+      note(ctx, 'sine', 360, 0.12, t+off+0.03, 0.12, 320);
+    });
+  },
+  lion(ctx, t) {
+    note(ctx, 'sawtooth', 55, 0.5, t, 0.1, 65);
+    note(ctx, 'sawtooth', 65, 0.55, t+0.1, 0.5, 55);
+    note(ctx, 'sawtooth', 130, 0.25, t+0.1, 0.5, 110);
+    const dist = ctx.createWaveShaper();
+    const curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i*2/256-1; curve[i] = Math.sign(x)*Math.pow(Math.abs(x),0.3)*0.8; }
+    dist.curve = curve;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(60, t+0.1); o.frequency.linearRampToValueAtTime(50, t+0.6);
+    g.gain.setValueAtTime(0.001, t+0.1); g.gain.linearRampToValueAtTime(0.6, t+0.18);
+    g.gain.setValueAtTime(0.55, t+0.5); g.gain.linearRampToValueAtTime(0.001, t+0.65);
+    o.connect(dist); dist.connect(g); g.connect(ctx.destination); o.start(t+0.1); o.stop(t+0.7);
+    noise(ctx, 0.25, t+0.05, 0.6, 200, 0.3);
+  },
+  elephant(ctx, t) {
+    note(ctx, 'sawtooth', 400, 0.45, t, 0.08, 500);
+    note(ctx, 'sawtooth', 500, 0.45, t+0.08, 0.15, 800);
+    note(ctx, 'sawtooth', 800, 0.4, t+0.23, 0.2, 600);
+    note(ctx, 'sawtooth', 600, 0.35, t+0.43, 0.12, 500);
+    note(ctx, 'sine', 1000, 0.15, t, 0.55, 750);
+    note(ctx, 'sine', 200, 0.2, t, 0.55, 180);
+  },
+  monkey(ctx, t) {
+    [300,340,300,260,300,360].forEach((f,i) => {
+      note(ctx, 'sine', f, 0.3, t+i*0.1, 0.09, f*1.05);
+      note(ctx, 'sine', f*2, 0.08, t+i*0.1, 0.09);
+    });
+  },
+  sheep(ctx, t) {
+    note(ctx, 'sine', 350, 0.32, t, 0.06, 380);
+    note(ctx, 'sine', 380, 0.35, t+0.06, 0.4, 330);
+    note(ctx, 'sine', 700, 0.1, t+0.06, 0.4, 660);
+    note(ctx, 'triangle', 190, 0.2, t, 0.48, 165);
+  },
+  chicken(ctx, t) {
+    [0, 0.12, 0.26, 0.42].forEach((off,i) => {
+      noise(ctx, 0.35, t+off, 0.04, 600+i*80, 3);
+      note(ctx, 'square', 380-i*20, 0.22, t+off+0.03, 0.07);
+    });
+  },
+  owl(ctx, t) {
+    [0, 0.35].forEach(off => {
+      note(ctx, 'sine', 280, 0.35, t+off, 0.05, 300);
+      note(ctx, 'sine', 300, 0.38, t+off+0.05, 0.18, 280);
+      note(ctx, 'sine', 560, 0.1, t+off, 0.25, 560);
+    });
+  },
+  bear(ctx, t) {
+    note(ctx, 'sawtooth', 70, 0.5, t, 0.08, 80);
+    note(ctx, 'sawtooth', 80, 0.5, t+0.08, 0.35, 65);
+    note(ctx, 'sawtooth', 140, 0.2, t, 0.45, 130);
+    noise(ctx, 0.2, t, 0.45, 180, 0.4);
+  },
+  wolf(ctx, t) {
+    note(ctx, 'sine', 200, 0.38, t, 0.08, 220);
+    note(ctx, 'sine', 220, 0.4, t+0.08, 0.25, 480);
+    note(ctx, 'sine', 480, 0.38, t+0.33, 0.3, 340);
+    note(ctx, 'sine', 340, 0.3, t+0.63, 0.15, 300);
+    note(ctx, 'sine', 440, 0.08, t+0.33, 0.4, 340);
+  },
+  rabbit(ctx, t) {
+    [0, 0.18, 0.36].forEach(off => {
+      note(ctx, 'sine', 900, 0.2, t+off, 0.04, 1100);
+      note(ctx, 'sine', 1100, 0.18, t+off+0.04, 0.1, 800);
+    });
+  },
+  bee(ctx, t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 180;
+    lfo.type = 'sine'; lfo.frequency.value = 22;
+    lfoG.gain.value = 18;
+    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.28, t+0.05);
+    g.gain.setValueAtTime(0.25, t+0.4); g.gain.linearRampToValueAtTime(0.001, t+0.5);
+    o.connect(g); g.connect(_ctx.destination);
+    lfo.start(t); o.start(t); lfo.stop(t+0.55); o.stop(t+0.55);
+  },
+  snake(ctx, t) {
+    noise(ctx, 0.55, t, 0.08, 4000, 0.4);
+    noise(ctx, 0.45, t+0.08, 0.45, 3500, 0.35);
+    noise(ctx, 0.2, t, 0.55, 1500, 0.5);
+  },
+  parrot(ctx, t) {
+    note(ctx, 'sawtooth', 550, 0.4, t, 0.06, 700);
+    note(ctx, 'sawtooth', 700, 0.42, t+0.06, 0.1, 500);
+    note(ctx, 'sawtooth', 500, 0.35, t+0.16, 0.1, 650);
+    note(ctx, 'sine', 1100, 0.12, t, 0.28, 1000);
+  },
+  tiger(ctx, t) {
+    note(ctx, 'sawtooth', 80, 0.5, t, 0.1, 90);
+    note(ctx, 'sawtooth', 90, 0.52, t+0.1, 0.45, 70);
+    note(ctx, 'sawtooth', 160, 0.22, t+0.1, 0.45, 140);
+    noise(ctx, 0.3, t+0.05, 0.55, 250, 0.3);
+  },
+  penguin(ctx, t) {
+    [0, 0.25].forEach(off => {
+      note(ctx, 'square', 300, 0.35, t+off, 0.1, 280);
+      note(ctx, 'square', 280, 0.3, t+off+0.1, 0.08, 260);
+    });
+  },
+  crab(ctx, t) {
+    for (let i=0;i<6;i++) noise(ctx, 0.5, t+i*0.07, 0.04, 2000+i*200, 5);
+  },
+  crocodile(ctx, t) {
+    noise(ctx, 0.8, t, 0.06, 500, 0.5);
+    noise(ctx, 0.4, t, 0.08, 150, 0.6);
+    note(ctx, 'sawtooth', 60, 0.4, t+0.1, 0.35, 55);
+    noise(ctx, 0.15, t+0.1, 0.35, 200, 0.4);
+  },
+  hippo(ctx, t) {
+    [0, 0.22, 0.44].forEach(off => {
+      note(ctx, 'sawtooth', 85, 0.5, t+off, 0.05, 95);
+      note(ctx, 'sawtooth', 95, 0.48, t+off+0.05, 0.12, 80);
+      noise(ctx, 0.2, t+off, 0.18, 200, 0.5);
+    });
+  },
+};
+
+function playAnimalSound(name) {
+  // Play the speech prompt immediately without the animal sound
+  speakName("Can you find the " + name + "?");
+
+  const btn = document.getElementById('sound-btn');
+  btn.classList.add('playing');
+  setTimeout(() => btn.classList.remove('playing'), 400);
+}
+
+// ─── GAME DATA ───────────────────────────────────────────────────────────────
+const ANIMALS = [
+  {name:'dog',emoji:'🐶'}, {name:'cat',emoji:'🐱'}, {name:'cow',emoji:'🐮'},
+  {name:'duck',emoji:'🦆'}, {name:'horse',emoji:'🐴'}, {name:'pig',emoji:'🐷'},
+  {name:'frog',emoji:'🐸'}, {name:'lion',emoji:'🦁'}, {name:'elephant',emoji:'🐘'},
+  {name:'monkey',emoji:'🐵'}, {name:'sheep',emoji:'🐑'}, {name:'chicken',emoji:'🐔'},
+  {name:'owl',emoji:'🦉'}, {name:'bear',emoji:'🐻'}, {name:'wolf',emoji:'🐺'},
+  {name:'rabbit',emoji:'🐰'}, {name:'bee',emoji:'🐝'}, {name:'snake',emoji:'🐍'},
+  {name:'parrot',emoji:'🦜'}, {name:'tiger',emoji:'🐯'}, {name:'penguin',emoji:'🐧'},
+  {name:'crab',emoji:'🦀'}, {name:'crocodile',emoji:'🐊'}, {name:'hippo',emoji:'🦛'},
+];
+
+// Tailwind classes for card backgrounds
+const CARD_COLORS = [
+  'bg-[#FFF9C4]',
+  'bg-[#FFE4EE]',
+  'bg-[#EDE7F6]',
+  'bg-[#E8F5E9]',
+  'bg-[#E3F2FD]',
+  'bg-[#FFF3E0]',
+  'bg-[#E0F7FA]',
+  'bg-[#FCE4EC]'
+];
+
+let score=0, lives=3, level=1, roundCount=0, currentAnimal=null, timerInterval=null, timeLeft=100, canTap=true;
+const ROUNDS=6;
+
+function getGridSize() { return level<=3?4:level<=5?6:level<=7?8:9; }
+function getTimeMs()   { return Math.max(5000, 13000-(level-1)*900); }
+function shuffle(a)    { return [...a].sort(()=>Math.random()-0.5); }
+
+function buildDots() {
+  const w = document.getElementById('dots-wrap'); w.innerHTML='';
+  for(let i=0;i<ROUNDS;i++){
+    const d=document.createElement('div');
+    d.className='w-3.5 h-3.5 rounded-full border-2 transition-colors duration-300 ' + (i<roundCount?'bg-[#FF8C42] border-[#FF6B35]':'bg-white/50 border-white/80');
+    w.appendChild(d);
+  }
+}
+
+function newRound() {
+  canTap=true; clearInterval(timerInterval);
+  const size=getGridSize();
+  const pool=shuffle(ANIMALS).slice(0,size);
+  
+  // Select a new target animal from the pool, ensuring it is different from the previous round
+  let nextAnimal = pool[Math.floor(Math.random() * pool.length)];
+  if (currentAnimal && nextAnimal.name === currentAnimal.name && pool.length > 1) {
+    const otherPool = pool.filter(a => a.name !== currentAnimal.name);
+    nextAnimal = otherPool[Math.floor(Math.random() * otherPool.length)];
+  }
+  currentAnimal = nextAnimal;
+  
+  buildDots();
+  const grid=document.getElementById('animals-grid');
+  grid.style.gridTemplateColumns=`repeat(${size<=4?2:3},1fr)`;
+  grid.innerHTML='';
+  const cols=shuffle(CARD_COLORS);
+  
+  shuffle(pool).forEach((a,i)=>{
+    const c=document.createElement('div');
+    c.className='animal-card rounded-[24px] p-3 pb-2 sm:p-4 sm:pb-3 text-center cursor-pointer border-4 border-white/60 shadow-[0_6px_0_rgba(0,0,0,0.08),0_8px_20px_rgba(0,0,0,0.1)] active:scale-[0.93] active:translate-y-[3px] active:shadow-[0_2px_0_rgba(0,0,0,0.08)] transition-all duration-100 flex flex-col items-center justify-center min-h-[120px] ' + cols[i%cols.length];
+    c.dataset.name = a.name; // Tag data cleanly inside elements instead of using brittle inner texts
+    c.innerHTML=`<span class="text-[75px] sm:text-[85px] leading-none block mb-0">${a.emoji}</span>`;
+    c.onclick=()=>handleTap(c,a);
+    grid.appendChild(c);
+  });
+  startTimer();
+  setTimeout(()=>playAnimalSound(currentAnimal.name),350);
+}
+
+function playCurrentSound() { if(currentAnimal) playAnimalSound(currentAnimal.name); }
+
+function startTimer() {
+  const lim=getTimeMs(); timeLeft=100;
+  document.getElementById('timer-bar').style.width='100%';
+  const step=100/(lim/100);
+  timerInterval=setInterval(()=>{
+    timeLeft-=step;
+    document.getElementById('timer-bar').style.width=Math.max(0,timeLeft)+'%';
+    if(timeLeft<=0){clearInterval(timerInterval);loseLife('⏰');}
+  },100);
+}
+
+function handleTap(card,animal) {
+  if(!canTap) return; canTap=false; clearInterval(timerInterval);
+  if(animal.name===currentAnimal.name){
+    card.classList.add('correct');
+    score+=Math.max(10,Math.round(timeLeft))*level;
+    document.getElementById('score-val').textContent=score;
+    showFeedback('⭐'); spawnConfetti();
+    playTone([523,659,784],0.25,'sine');
+    roundCount++;buildDots();
+    if(roundCount>=ROUNDS){roundCount=0;level++;setTimeout(showLevelUp,700);}
+    else setTimeout(newRound,900);
+  } else {
+    card.classList.add('wrong');
+    showFeedback('💥');
+    playTone([200,160],0.3,'sawtooth');
+    highlightCorrect();
+    loseLife(null,1200);
+  }
+}
+
+function highlightCorrect(){
+  document.querySelectorAll('.animal-card').forEach(c=>{
+    if(c.dataset.name === currentAnimal.name){
+        c.style.border='4px solid #5DC85A';
+        c.style.background='#E8F5E9';
+    }
+  });
+}
+
+// Lose life helper
+function loseLife(emoji,delay=800){
+  lives--; updateHearts();
+  if(emoji) showFeedback(emoji);
+  if(lives<=0){setTimeout(showGameOver,delay);return;}
+  setTimeout(newRound,delay);
+}
+
+function updateHearts(){
+  ['h1','h2','h3'].forEach((id,i)=>{
+    document.getElementById(id).className='heart text-[22px] transition-all duration-300 ' + (i>=lives?'opacity-25 grayscale scale-75':'opacity-100 grayscale-0 scale-100');
+  });
+}
+
+function showFeedback(e){
+  const el=document.getElementById('feedback');
+  el.textContent=e;
+  el.classList.remove('scale-0', 'opacity-0');
+  el.classList.add('scale-100', 'opacity-100');
+  setTimeout(()=>{
+    el.classList.remove('scale-100', 'opacity-100');
+    el.classList.add('scale-0', 'opacity-0');
+  }, 700);
+}
+
+function spawnConfetti(){
+  const c=document.getElementById('confetti-container');
+  const cols=['#FFD700','#FF6B35','#5DC85A','#7B5EA7','#FF85A1','#54C5FF'];
+  for(let i=0;i<36;i++){
+    const p=document.createElement('div');
+    p.className='cp absolute w-3 h-3 rounded-[3px]';
+    p.style.left=Math.random()*100+'vw';
+    p.style.top='-20px';
+    p.style.background=cols[i%cols.length];
+    p.style.animationName='cfFall';
+    p.style.animationDuration=(0.8+Math.random()*0.7)+'s';
+    p.style.animationDelay=Math.random()*0.3+'s';
+    p.style.borderRadius=Math.random()>0.5?'50%':'3px';
+    c.appendChild(p);
+    setTimeout(()=>p.remove(),1600);
+  }
+}
+
+function showLevelUp(){
+  const b=document.getElementById('levelup');
+  document.getElementById('levelup-txt').textContent='Level '+level+' — More animals!';
+  b.classList.remove('scale-0');
+  b.classList.add('scale-100');
+  spawnConfetti();
+  playTone([392,440,523,659,784],0.22,'sine');
+  setTimeout(()=>{
+    b.classList.remove('scale-100');
+    b.classList.add('scale-0');
+    newRound();
+  },2200);
+}
+
+function showGameOver(){
+  clearInterval(timerInterval);
+  document.getElementById('go-score').textContent=score;
+  document.getElementById('go-level').textContent='Level '+level+' reached 🏆';
+  document.getElementById('gameover-card').style.display='block';
+}
+
+function restartGame(){score=0;lives=3;level=1;roundCount=0;document.getElementById('score-val').textContent='0';document.getElementById('gameover-card').style.display='none';updateHearts();newRound();}
+
+function playTone(freqs,gain,type){
+  const ctx=AC();
+  if (!ctx) return;
+  try {
+    freqs.forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;const s=ctx.currentTime+i*0.12;g.gain.setValueAtTime(gain,s);g.gain.exponentialRampToValueAtTime(0.001,s+0.18);o.connect(g);g.connect(ctx.destination);o.start(s);o.stop(s+0.22);});
+  } catch (e) {
+    console.warn("playTone error:", e);
+  }
+}
+
+// Automatically initialize audio context on first user interaction to unblock browser restrictions
+function initializeAudioOnInteraction() {
+  AC();
+  speakName("");
+  document.removeEventListener('click', initializeAudioOnInteraction);
+  document.removeEventListener('touchstart', initializeAudioOnInteraction);
+}
+document.addEventListener('click', initializeAudioOnInteraction);
+document.addEventListener('touchstart', initializeAudioOnInteraction);
+
+// Start game automatically on load
+document.addEventListener("DOMContentLoaded", () => {
+  newRound();
+});
+</script>
+</body>
+</html>
