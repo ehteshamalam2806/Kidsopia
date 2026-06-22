@@ -540,13 +540,22 @@ document.addEventListener('touchstart', initializeAudioOnInteraction);
 let isAdMobInitialized = false;
 let isAdReady = false;
 
+// Set to true for local development / testing. Set to false when deploying to the Play Store.
+const IS_TESTING = true; 
+
+// Official Google AdMob Test Interstitial ID for Android: ca-app-pub-3940256099942544/1033173712
+// Real AdMob Interstitial ID: ca-app-pub-4032084878476058/6015819980
+const INTERSTITIAL_AD_ID = IS_TESTING 
+  ? 'ca-app-pub-3940256099942544/1033173712' 
+  : 'ca-app-pub-4032084878476058/6015819980';
+
 async function initAdMob() {
   if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
     try {
       const { AdMob } = window.Capacitor.Plugins;
       await AdMob.initialize({
         requestTrackingAuthorization: true,
-        initializeForTesting: false
+        initializeForTesting: IS_TESTING
       });
       isAdMobInitialized = true;
       console.log("AdMob Initialized successfully.");
@@ -581,8 +590,8 @@ async function preloadInterstitial() {
   try {
     const { AdMob } = window.Capacitor.Plugins;
     await AdMob.prepareInterstitial({
-      adId: 'ca-app-pub-4032084878476058/6015819980',
-      isTesting: false
+      adId: INTERSTITIAL_AD_ID,
+      isTesting: IS_TESTING
     });
     isAdReady = true;
     console.log("AdMob Interstitial Ad prepared.");
