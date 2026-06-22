@@ -511,6 +511,7 @@ function showGameOver(){
   document.getElementById('go-score').textContent=score;
   document.getElementById('go-level').textContent='Level '+level+' reached 🏆';
   document.getElementById('gameover-card').style.display='block';
+  showInterstitialAd();
 }
 
 function restartGame(){score=0;lives=3;level=1;roundCount=0;document.getElementById('score-val').textContent='0';document.getElementById('gameover-card').style.display='none';updateHearts();newRound();}
@@ -535,9 +536,84 @@ function initializeAudioOnInteraction() {
 document.addEventListener('click', initializeAudioOnInteraction);
 document.addEventListener('touchstart', initializeAudioOnInteraction);
 
+// AdMob Integration
+let isAdMobInitialized = false;
+let isAdReady = false;
+
+async function initAdMob() {
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+    try {
+      const { AdMob } = window.Capacitor.Plugins;
+      await AdMob.initialize({
+        requestTrackingAuthorization: true,
+        initializeForTesting: false
+      });
+      isAdMobInitialized = true;
+      console.log("AdMob Initialized successfully.");
+      
+      // Register AdMob event listeners
+      AdMob.addListener('interstitialAdDismissed', () => {
+        console.log("Ad dismissed. Preloading next one.");
+        isAdReady = false;
+        preloadInterstitial();
+      });
+      AdMob.addListener('interstitialAdFailedToLoad', (info) => {
+        console.warn("Ad failed to load:", info);
+        isAdReady = false;
+        setTimeout(preloadInterstitial, 10000);
+      });
+      AdMob.addListener('interstitialAdFailedToShow', (info) => {
+        console.warn("Ad failed to show:", info);
+        isAdReady = false;
+        preloadInterstitial();
+      });
+
+      // Preload the first interstitial ad
+      await preloadInterstitial();
+    } catch (e) {
+      console.error("AdMob Initialization failed:", e);
+    }
+  }
+}
+
+async function preloadInterstitial() {
+  if (!isAdMobInitialized) return;
+  try {
+    const { AdMob } = window.Capacitor.Plugins;
+    await AdMob.prepareInterstitial({
+      adId: 'ca-app-pub-4032084878476058/6015819980',
+      isTesting: false
+    });
+    isAdReady = true;
+    console.log("AdMob Interstitial Ad prepared.");
+  } catch (e) {
+    console.error("Failed to prepare interstitial ad:", e);
+    isAdReady = false;
+  }
+}
+
+async function showInterstitialAd() {
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+    const { AdMob } = window.Capacitor.Plugins;
+    if (isAdReady) {
+      try {
+        await AdMob.showInterstitial();
+        isAdReady = false;
+      } catch (e) {
+        console.error("Failed to show interstitial ad:", e);
+        preloadInterstitial();
+      }
+    } else {
+      console.log("Ad was not ready. Trying to preload one now.");
+      preloadInterstitial();
+    }
+  }
+}
+
 // Start game automatically on load
 document.addEventListener("DOMContentLoaded", () => {
   newRound();
+  initAdMob();
 });
 </script>
 </body>

@@ -9,6 +9,7 @@
     "update-icon": "node update-icon.js"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.0.0",
     "@capacitor-community/text-to-speech": "^8.0.2",
     "@capacitor/android": "^8.4.0",
     "@capacitor/core": "^8.4.0",
