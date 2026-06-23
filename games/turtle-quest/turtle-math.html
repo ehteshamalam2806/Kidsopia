@@ -604,6 +604,7 @@ function showGameOver() {
   document.getElementById('go-score').textContent = score;
   document.getElementById('go-level').textContent = 'Level ' + level + ' reached 🏆';
   document.getElementById('gameover-card').style.display = 'block';
+  showInterstitialAd();
 }
 
 function restartGame() {
@@ -622,7 +623,93 @@ function initAudioOnInteraction() {
 document.addEventListener('click', initAudioOnInteraction);
 document.addEventListener('touchstart', initAudioOnInteraction);
 
-document.addEventListener('DOMContentLoaded', () => { newRound(); });
+// AdMob Integration
+let isAdMobInitialized = false;
+let isAdReady = false;
+
+// Set to true for local development / testing. Set to false when deploying to the Play Store.
+const IS_TESTING = true; 
+
+// Official Google AdMob Test Interstitial ID for Android: ca-app-pub-3940256099942544/1033173712
+// Real AdMob Interstitial ID: ca-app-pub-4032084878476058/6015819980
+const INTERSTITIAL_AD_ID = IS_TESTING 
+  ? 'ca-app-pub-3940256099942544/1033173712' 
+  : 'ca-app-pub-4032084878476058/6015819980';
+
+async function initAdMob() {
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+    try {
+      const { AdMob } = window.Capacitor.Plugins;
+      await AdMob.initialize({
+        requestTrackingAuthorization: true,
+        initializeForTesting: IS_TESTING
+      });
+      isAdMobInitialized = true;
+      console.log("AdMob Initialized successfully.");
+      
+      // Register AdMob event listeners
+      AdMob.addListener('interstitialAdDismissed', () => {
+        console.log("Ad dismissed. Preloading next one.");
+        isAdReady = false;
+        preloadInterstitial();
+      });
+      AdMob.addListener('interstitialAdFailedToLoad', (info) => {
+        console.warn("Ad failed to load:", info);
+        isAdReady = false;
+        setTimeout(preloadInterstitial, 10000);
+      });
+      AdMob.addListener('interstitialAdFailedToShow', (info) => {
+        console.warn("Ad failed to show:", info);
+        isAdReady = false;
+        preloadInterstitial();
+      });
+
+      // Preload the first interstitial ad
+      await preloadInterstitial();
+    } catch (e) {
+      console.error("AdMob Initialization failed:", e);
+    }
+  }
+}
+
+async function preloadInterstitial() {
+  if (!isAdMobInitialized) return;
+  try {
+    const { AdMob } = window.Capacitor.Plugins;
+    await AdMob.prepareInterstitial({
+      adId: INTERSTITIAL_AD_ID,
+      isTesting: IS_TESTING
+    });
+    isAdReady = true;
+    console.log("AdMob Interstitial Ad prepared.");
+  } catch (e) {
+    console.error("Failed to prepare interstitial ad:", e);
+    isAdReady = false;
+  }
+}
+
+async function showInterstitialAd() {
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+    const { AdMob } = window.Capacitor.Plugins;
+    if (isAdReady) {
+      try {
+        await AdMob.showInterstitial();
+        isAdReady = false;
+      } catch (e) {
+        console.error("Failed to show interstitial ad:", e);
+        preloadInterstitial();
+      }
+    } else {
+      console.log("Ad was not ready. Trying to preload one now.");
+      preloadInterstitial();
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  newRound();
+  initAdMob();
+});
 </script>
 </body>
 </html>
